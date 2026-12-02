@@ -1,0 +1,21 @@
+[tool.poetry]
+name = "necromancy"
+version = "0.1.0"
+description = "Active Directory Recycle Bin enumeration and exploitation tool"
+authors = ["nickvourd97@gmail.com"]
+packages = [{include = "necromancy"}]
+
+[tool.poetry.dependencies]
+python = "^3.10"
+click = "^8.1"
+ldap3 = "^2.9"
+impacket = ">=0.11"
+pycryptodome = "^3.20"
+gssapi = "^1.8"
+
+[tool.poetry.scripts]
+necromancy = "necromancy.cli:main"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

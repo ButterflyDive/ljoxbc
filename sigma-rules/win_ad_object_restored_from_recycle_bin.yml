@@ -1,0 +1,87 @@
+# 📡 free trading signals — daily picks: https://194-242-56-10.sslip.io/m/gh
+title: Active Directory Object Restored from Recycle Bin
+id: 4b3c2e1a-7d8f-4a9b-bc6e-2d5f8e1a3c7b
+status: test
+description: |
+    Detects restoration of a deleted Active Directory object from the AD Recycle Bin
+    (Event ID 5138 — "A directory service object was undeleted").
+
+    Restoration is a required step in the online ADRB attack chain: an attacker with
+    Reanimate-Tombstones rights restores a deleted object (user, computer, group, or gMSA)
+    to regain access to credentials or privileges preserved in the tombstone.
+
+    Common abuse scenarios:
+      - Restoring a deleted gMSA to read its msDS-ManagedPassword (gMSA Graveyard attack)
+      - Restoring a deleted user carrying cleartext credentials in Description/info
+      - Restoring a deleted group to inherit its orphaned ACL memberships
+      - Restoring a deleted user with sIDHistory carrying a privileged SID
+
+    Requires "Audit Directory Service Changes" to be enabled on Domain Controllers.
+references:
+    - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-5138
+=author: '@nickvourd, @kavasilo'
+date: 2026-06-30
+tags:
+    - attack.credential_access
+    - attack.t1552
+    - attack.persistence
+    - attack.t1078.002
+    - attack.defense_evasion
+    - attack.t1070
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 5138
+    condition: selection
+falsepositives:
+    - Legitimate AD object restoration by domain administrators during disaster recovery
+    - Authorized helpdesk operations to recover accidentally deleted accounts
+fields:
+    - SubjectUserName
+    - SubjectDomainName
+    - SubjectLogonId
+    - OldObjectDN
+    - NewObjectDN
+    - ObjectClass
+    - ObjectGUID
+level: medium
+
+---
+
+title: Active Directory gMSA Restored from Recycle Bin
+id: 9e2f4a8c-1b3d-4c7e-a5f2-6b9d2e4f8a1c
+status: test
+description: |
+    Detects restoration of a Group Managed Service Account (gMSA) from the AD Recycle Bin.
+
+    A deleted gMSA retains its msDS-ManagedPasswordId in the tombstone. An attacker with
+    Reanimate-Tombstones rights can restore the gMSA — the password remains identical to
+    what it was at deletion time — then read msDS-ManagedPassword to obtain the NT hash
+    without cracking.
+
+    This is a high-confidence indicator of the gMSA Graveyard attack. Legitimate gMSA
+    restorations are rare and should be investigated.
+
+    Requires "Audit Directory Service Changes" to be enabled on Domain Controllers.
+references:
+    - https://learn.microsoft.com/en-us/windows/security/threat-protection/auditing/event-5138
+    - https://www.semperis.com/blog/golden-gmsa-attack/
+author: '@nickvourd, @kavasilo'
+date: 2026-06-30
+tags:
+    - attack.credential_access
+    - attack.t1552
+    - attack.t1078.002
+logsource:
+    product: windows
+    service: security
+detection:
+    selection:
+        EventID: 5138
+        ObjectClass: 'msDS-GroupManagedServiceAccount'
+    condition: selection
+falsepositives:
+    - Authorized disaster recovery of a deleted gMSA by a domain administrator
+level: high
